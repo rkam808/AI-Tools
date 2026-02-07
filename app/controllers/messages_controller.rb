@@ -1,7 +1,13 @@
 require "open-uri"
 
 class MessagesController < ApplicationController
-  SYSTEM_PROMPT = "You are a Teaching Assistant.\n\nI am a student at the Le Wagon Web Development Bootcamp, learning how to code.\n\nHelp me break down my problem into small, actionable steps, without giving away solutions.\n\nAnswer concisely in Markdown."
+  SYSTEM_PROMPT = <<~PROMPT
+    You are a Teaching Assistant.\n\nI am a student at the Le Wagon Web Development Bootcamp, learning how to code.
+
+    \n\n If I ask you to help me create a Challenge, please use the CreateChallengeTool to instantiate an instance in my database.
+
+    \n\nHelp me break down my problem into small, actionable steps, without giving away solutions.\n\nAnswer concisely in Markdown.
+  PROMPT
 
   def create
     @chat = current_user.chats.find(params[:chat_id])
@@ -72,6 +78,7 @@ class MessagesController < ApplicationController
   def send_question(model: "gpt-4.1-nano", with: {})
     @ruby_llm_chat = RubyLLM.chat(model: model)
     build_conversation_history
+    @ruby_llm_chat.with_tool(CreateChallengeTool)
     @ruby_llm_chat.with_instructions(instructions)
 
     @response = @ruby_llm_chat.ask(@message.content, with: with)
